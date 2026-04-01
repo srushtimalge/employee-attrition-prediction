@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>What-if Analysis - Attrition Prediction</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet" />
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <style>
+    body {
+      background: #fef6ef;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    .main-container {
+      max-width: 1100px;
+      margin: 2rem auto;
+      padding: 2rem 2.5rem;
+      background: #fffdfa;
+      border-radius: 24px;
+      box-shadow: 0 0 32px rgba(165, 96, 65, 0.18);
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+      color: #a56041;
+    }
+    h2 {
+      font-weight: 800;
+      font-size: 2.25rem;
+    }
+    .description {
+      font-size: 1.1rem;
+      color: #6b3e28;
+      margin-bottom: 2.5rem;
+      max-width: 720px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    label {
+      font-weight: 600;
+      color: #6b3e28;
+      user-select: none;
+    }
+    .form-range {
+      cursor: pointer;
+      -webkit-appearance: none;
+      width: 100%;
+      height: 10px;
+      background: #ddd3ca;
+      border-radius: 6px;
+      outline: none;
+      margin-bottom: 0.25rem;
+    }
+    /* Chrome & Safari */
+    .form-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      background: #a56041;
+      cursor: pointer;
+      border-radius: 50%;
+      transition: background 0.15s ease-in-out;
+      margin-top: -6px;
+    }
+    .form-range::-webkit-slider-thumb:hover {
+      background: #d96b23;
+    }
+    /* Firefox */
+    .form-range::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      background: #a56041;
+      cursor: pointer;
+      border-radius: 50%;
+      transition: background 0.15s ease-in-out;
+      border: none;
+    }
+    .form-range::-moz-range-thumb:hover {
+      background: #d96b23;
+    }
+    /* Tick marks style */
+    datalist {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 0.25rem;
+      font-size: 0.85rem;
+      color: #6b3e28;
+      user-select: none;
+    }
+    datalist option {
+      position: relative;
+      list-style-type: none;
+      width: 0;
+    }
+    /* Buttons */
+    #simulateBtn, #exportPdfBtn, #exportExcelBtn {
+      width: 100%;
+      padding: 12px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      border-radius: 12px;
+      background-color: #a56041;
+      border: none;
+      color: white;
+      transition: background-color 0.3s ease;
+      box-shadow: 0 4px 12px rgba(165, 96, 65, 0.4);
+      margin-bottom: 1rem;
+    }
+    #simulateBtn:hover, #exportPdfBtn:hover, #exportExcelBtn:hover {
+      background-color: #d96b23;
+    }
+    .result-label {
+      font-size: 3.5rem;
+      font-weight: 900;
+      color: #e5442f;
+      margin-top: 0.25rem;
+      user-select: none;
+    }
+    .probability-text {
+      font-size: 1.75rem;
+      color: #6b3e28;
+      margin-bottom: 1rem;
+      user-select: none;
+    }
+    .section-title {
+      color: #52270b;
+      font-weight: 700;
+      margin-top: 3.5rem;
+      margin-bottom: 1rem;
+      font-size: 1.4rem;
+      border-bottom: 2px solid #a56041;
+      padding-bottom: 6px;
+      user-select: none;
+    }
+    .card {
+      border-radius: 18px;
+      box-shadow: none;
+      background: #f9f5f0;
+    }
+    .card-header {
+      background-color: #f2e6dc;
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: #6b3e28;
+      border-bottom: none;
+      border-radius: 18px 18px 0 0;
+      user-select: none;
+    }
+    .card-body {
+      padding: 1.25rem;
+    }
+    ul.conclusion-list,
+    ul.recommendations {
+      list-style-type: disc;
+      margin-left: 1.3rem;
+      color: #6b3e28;
+      font-size: 1.05rem;
+    }
+    ul.conclusion-list li,
+    ul.recommendations li {
+      padding-bottom: 8px;
+    }
+    @media (max-width: 575px) {
+      .result-label {
+        font-size: 2.5rem;
+      }
+      .probability-text {
+        font-size: 1.3rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="main-container">
+    <div class="header">
+      <h2><i class="bi bi-sliders me-2"></i>What-if Analysis / Scenario Simulation</h2>
+      <p class="description">
+        Explore how changes in employee attributes like salary, job satisfaction, and work-life balance can impact the risk of attrition.
+        Use the sliders below to adjust values and simulate outcomes in real time.
+        This tool helps visualize potential employee retention scenarios for better-informed HR decisions.
+      </p>
+      <div class="result-label" id="predictionLabel">--</div>
+      <div class="probability-text">
+        Probability of Attrition: <strong id="probabilityValue">--</strong>
+      </div>
+      <a href="/" class="btn btn-outline-secondary mb-4">Back to Dashboard</a>
+    </div>
+    <form id="simulation-form" autocomplete="off" onsubmit="return false;">
+      <div class="row g-3">
+        <div class="col-md-6 col-lg-4">
+          <label for="monthlyIncome" class="form-label">Monthly Income ($)</label>
+          <input type="range" class="form-range" min="1000" max="20000" step="100" id="monthlyIncome" name="MonthlyIncome" list="monthlyIncomeTicks" value="5000"/>
+          <datalist id="monthlyIncomeTicks">
+            <option value="1000" label="1k"></option>
+            <option value="4000" label="4k"></option>
+            <option value="7000" label="7k"></option>
+            <option value="10000" label="10k"></option>
+            <option value="13000" label="13k"></option>
+            <option value="16000" label="16k"></option>
+            <option value="19000" label="19k"></option>
+            <option value="20000" label="20k"></option>
+          </datalist>
+          <div class="text-center text-muted fw-semibold mt-1" id="monthlyIncomeValue">5000</div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <label for="jobSatisfaction" class="form-label">Job Satisfaction (1 - 5)</label>
+          <input type="range" class="form-range" min="1" max="5" step="1" id="jobSatisfaction" name="JobSatisfactionScore" list="scoreTicks" value="3"/>
+          <datalist id="scoreTicks">
+            <option value="1" label="1"></option>
+            <option value="2" label="2"></option>
+            <option value="3" label="3"></option>
+            <option value="4" label="4"></option>
+            <option value="5" label="5"></option>
+          </datalist>
+          <div class="text-center text-muted fw-semibold mt-1" id="jobSatisfactionValue">3</div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <label for="workLifeBalance" class="form-label">Work-Life Balance (1 - 5)</label>
+          <input type="range" class="form-range" min="1" max="5" step="1" id="workLifeBalance" name="WorkLifeBalanceScore" list="scoreTicks" value="3"/>
+          <div class="text-center text-muted fw-semibold mt-1" id="workLifeBalanceValue">3</div>
+        </div>
+        <div class="col-md-6 col-lg-4 d-flex align-items-center">
+          <input type="checkbox" class="form-check-input me-2" id="overTime" name="OverTime"/>
+          <label class="form-check-label mb-0" for="overTime">Overtime</label>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <label for="yearsSincePromotion" class="form-label">Years Since Last Promotion</label>
+          <input type="range" class="form-range" min="0" max="10" step="1" id="yearsSincePromotion" name="YearsSinceLastPromotion" list="yearsTicks" value="0"/>
+          <datalist id="yearsTicks">
+            <option value="0" label="0"></option>
+            <option value="2" label="2"></option>
+            <option value="4" label="4"></option>
+            <option value="6" label="6"></option>
+            <option value="8" label="8"></option>
+            <option value="10" label="10"></option>
+          </datalist>
+          <div class="text-center text-muted fw-semibold mt-1" id="yearsSincePromotionValue">0</div>
+        </div>
+        <div class="col-md-6 col-lg-4">
+          <label for="employeeEngagement" class="form-label">Employee Engagement (1 - 5)</label>
+          <input type="range" class="form-range" min="1" max="5" step="1" id="employeeEngagement" name="EmployeeEngagementScore" list="scoreTicks" value="3"/>
+          <div class="text-center text-muted fw-semibold mt-1" id="employeeEngagementValue">3</div>
+        </div>
+      </div>
+      <button type="button" id="simulateBtn">Simulate</button>
+    </form>
+
+    <div class="export-buttons">
+      <button id="exportPdfBtn" type="button" class="btn btn-outline-secondary">Export PDF Report</button>
+    </div>
+
+    <div class="section-title">Prediction Summary</div>
+    <p id="narrativeText" style="color:#6b3e28; font-size:1.1rem; font-weight:500;">--</p>
+
+    <div class="row gy-4 mt-5">
+      <div class="col-lg-6 col-md-12">
+        <div class="card shadow-sm">
+          <div class="card-header">Attrition Probability</div>
+          <div class="card-body">
+            <div id="probability-chart" style="height: 360px;"></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-12">
+        <div class="card shadow-sm">
+          <div class="card-header">Top Influential Features (SHAP Values)</div>
+          <div class="card-body">
+            <div id="shap-bar-chart" style="height: 360px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">SHAP Feature Importance Summary (Top 10)</div>
+    <div id="shap-summary-chart" style="height: 420px;"></div>
+
+    <div class="section-title">SHAP Explanation for Prediction</div>
+    <div id="shap-waterfall-plot" style="width: 100%; height: 450px;"></div>
+
+    <div class="section-title">Conclusions</div>
+    <ul class="conclusion-list"></ul>
+
+    <div class="section-title">HR Recommendations</div>
+    <ul class="recommendations"></ul>
+  </main>
+
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <script>
+    // Real-time slider value display and updating
+    const sliders = [
+      {id: 'monthlyIncome', displayId: 'monthlyIncomeValue'},
+      {id: 'jobSatisfaction', displayId: 'jobSatisfactionValue'},
+      {id: 'workLifeBalance', displayId: 'workLifeBalanceValue'},
+      {id: 'yearsSincePromotion', displayId: 'yearsSincePromotionValue'},
+      {id: 'employeeEngagement', displayId: 'employeeEngagementValue'}
+    ];
+    sliders.forEach(({id, displayId}) => {
+      const slider = document.getElementById(id);
+      const display = document.getElementById(displayId);
+      display.textContent = slider.value;
+      slider.addEventListener('input', () => {
+        display.textContent = slider.value;
+      });
+    });
+
+    let latestReportData = null;
+
+    document.getElementById('simulateBtn').addEventListener('click', () => {
+      const inputPayload = {
+        MonthlyIncome: Number(document.getElementById('monthlyIncome').value),
+        JobSatisfactionScore: Number(document.getElementById('jobSatisfaction').value),
+        WorkLifeBalanceScore: Number(document.getElementById('workLifeBalance').value),
+        OverTime: document.getElementById('overTime').checked ? 'Yes' : 'No',
+        YearsSinceLastPromotion: Number(document.getElementById('yearsSincePromotion').value),
+        EmployeeEngagementScore: Number(document.getElementById('employeeEngagement').value)
+      };
+
+      fetch('/simulate', {
+        method: 'POST',
+        body: JSON.stringify(inputPayload),
+        headers: {'Content-Type': 'application/json'}
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.error) {
+          alert('Simulation error: ' + data.error);
+          return;
+        }
+        latestReportData = data;
+
+        document.getElementById('predictionLabel').textContent = data.prediction;
+        document.getElementById('probabilityValue').textContent = (data.probability * 100).toFixed(2) + '%';
+
+        document.getElementById('narrativeText').textContent = data.narrative || '--';
+
+        const conclusionsList = document.querySelector('.conclusion-list');
+        conclusionsList.innerHTML = '';
+        data.conclusions.forEach(item => {
+          const li = document.createElement('li');
+          li.textContent = item;
+          conclusionsList.appendChild(li);
+        });
+
+        const recommendationsList = document.querySelector('.recommendations');
+        recommendationsList.innerHTML = '';
+        data.recommendations.forEach(item => {
+          const li = document.createElement('li');
+          li.textContent = item;
+          recommendationsList.appendChild(li);
+        });
+
+        const probChart = JSON.parse(data.prob_chart_json);
+        const shapBarChart = JSON.parse(data.shap_bar_chart_json);
+        const shapSummaryChart = JSON.parse(data.shap_summary_chart_json);
+        const shapWaterfall = JSON.parse(data.shap_waterfall_json);
+
+        Plotly.react('probability-chart', probChart.data, probChart.layout, {responsive: true});
+        Plotly.react('shap-bar-chart', shapBarChart.data, shapBarChart.layout, {responsive: true});
+        Plotly.react('shap-summary-chart', shapSummaryChart.data, shapSummaryChart.layout, {responsive: true});
+        Plotly.react('shap-waterfall-plot', shapWaterfall.data, shapWaterfall.layout, {responsive: true});
+      }).catch(error => alert('Failed to simulate: ' + error));
+    });
+
+    function gatherReportData() {
+      if (!latestReportData) {
+        alert('Please run a simulation first.');
+        return null;
+      }
+      return {
+        prediction: latestReportData.prediction,
+        probability: latestReportData.probability,
+        narrative: latestReportData.narrative,
+        features: latestReportData.top_features.reduce((acc, f) => {
+          acc[f.feature] = "SHAP Impact: " + f.shap_value.toFixed(2);
+          return acc;
+        }, {}),
+        recommendations: latestReportData.recommendations,
+        conclusions: latestReportData.conclusions,
+      };
+    }
+
+    document.getElementById('exportPdfBtn').addEventListener('click', () => {
+      const reportData = gatherReportData();
+      if (!reportData) return;
+      fetch('/export_pdf', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(reportData),
+      })
+      .then(res => res.blob())
+      .then(blob => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'attrition_report.pdf';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }).catch(err => alert('Error exporting PDF: ' + err));
+    });
+
+    
+  </script>
+</body>
+</html>

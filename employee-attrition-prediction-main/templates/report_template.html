@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Attrition Prediction Report</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; color: #6b3e28; }
+    h1 { color: #a56041; }
+    h2 { border-bottom: 2px solid #a56041; padding-bottom: 6px; margin-top: 30px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border: 1px solid #ddd3ca; padding: 8px; text-align: left; }
+    th { background-color: #f2e6dc; }
+  </style>
+</head>
+<body>
+  <h1>Attrition Prediction Report</h1>
+  <h2>Prediction Summary</h2>
+  <p><strong>Prediction:</strong> {{ report.prediction }}</p>
+  <p><strong>Probability:</strong> {{ (report.probability * 100) | round(2) }}%</p>
+  <p><strong>Narrative:</strong> {{ report.narrative }}</p>
+
+  <h2>Input Features</h2>
+  <table>
+    <thead><tr><th>Feature</th><th>Value</th></tr></thead>
+    <tbody>
+      {% for key, val in report.features.items() %}
+      <tr><td>{{ key }}</td><td>{{ val }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>Recommendations</h2>
+  <ul>
+    {% for rec in report.recommendations %}
+    <li>{{ rec }}</li>
+    {% endfor %}
+  </ul>
+
+  <h2>Conclusions</h2>
+  <ul>
+    {% for concl in report.conclusions %}
+    <li>{{ concl }}</li>
+    {% endfor %}
+  </ul>
+
+</body>
+</html>

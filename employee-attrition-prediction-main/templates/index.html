@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Employee Attrition Predictor</title>
+
+  <!-- Bootstrap CSS & Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet" />
+
+  <style>
+    body {
+      background: linear-gradient(135deg, #dabea3, #a56041);
+      color: #301c13;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      min-height: 100vh;
+      padding: 30px 20px;
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .form-container {
+      background-color: #fffdfa;
+      padding: 40px 45px;
+      border-radius: 20px;
+      max-width: 900px;
+      width: 100%;
+      box-shadow: 0 15px 40px rgba(107, 62, 40, 0.2);
+      border: 2px solid #6b3e28;
+    }
+
+    h2 {
+      color: #301C13;
+      font-weight: 700;
+      margin-bottom: 35px;
+      text-align: center;
+      letter-spacing: 1px;
+      text-shadow: 0 1px 5px #A56041cc;
+    }
+
+    .form-label {
+      font-weight: 600;
+      color: #6B3E28;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .form-label i {
+      color: #A56041;
+      font-size: 1.2rem;
+    }
+
+    input.form-control,
+    select.form-select {
+      border-radius: 12px;
+      border: 1.8px solid #C6896D;
+      background-color: #FFF6EF;
+      color: #301C13;
+      font-weight: 500;
+      padding-left: 2.6rem;
+      transition: box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+    input.form-control::placeholder,
+    select.form-select::placeholder {
+      color: #dab5a3;
+    }
+    input.form-control:focus,
+    select.form-select:focus {
+      border-color: #A56041;
+      box-shadow: 0 0 10px #A56041aa;
+      outline: none;
+      background-color: #F2E6DC;
+      color: #301C13;
+    }
+
+    button.submit-btn {
+      width: 100%;
+      background-color: #A56041;
+      color: #DAB5A3;
+      font-weight: 700;
+      padding: 18px 0;
+      font-size: 1.25rem;
+      border-radius: 16px;
+      border: none;
+      box-shadow: 0 12px 30px rgba(107, 62, 40, 0.7);
+      cursor: pointer;
+      transition: background-color 0.3s ease, box-shadow 0.3s ease;
+      position: sticky;
+      bottom: 15px;
+      z-index: 1000;
+    }
+    button.submit-btn:hover {
+      background-color: #6B3E28;
+      color: #FFF6EF;
+      box-shadow: 0 16px 38px rgba(165, 96, 65, 0.9);
+    }
+
+    /* Error styling */
+    .is-invalid {
+      border-color: #dc3545 !important;
+      box-shadow: 0 0 8px rgba(220, 53, 69, 0.6) !important;
+    }
+
+    .invalid-feedback {
+      display: none;
+      color: #dc3545;
+      font-size: 0.875em;
+      margin-top: 0.25rem;
+    }
+
+    input.form-control.is-invalid ~ .invalid-feedback,
+    select.form-select.is-invalid ~ .invalid-feedback {
+      display: block;
+    }
+
+    /* Section Header */
+    .section-header {
+      background-color: #F2E6DC;
+      color: #6B3E28;
+      padding: 12px 15px;
+      border-radius: 15px;
+      font-weight: 700;
+      font-size: 1.15rem;
+      cursor: pointer;
+      user-select: none;
+      box-shadow: inset 0 0 0 1.8px #A56041;
+      margin-bottom: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background-color 0.3s ease;
+    }
+    .section-header:hover {
+      background-color: #DBB49B;
+    }
+    .section-header i {
+      transition: transform 0.3s ease;
+      font-size: 1.5rem;
+      color: #A56041;
+    }
+    .section-header.collapsed i {
+      transform: rotate(-90deg);
+    }
+
+    .section-body {
+      background-color: #F9F1E9;
+      padding: 20px 25px;
+      border-radius: 15px;
+      margin-bottom: 30px;
+    }
+    .row-cols-2 > * {
+      padding: 0 15px;
+      margin-bottom: 25px;
+    }
+
+    @media (max-width: 768px) {
+      .row-cols-2 > * {
+        padding: 0;
+        margin-bottom: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <form id="attritionForm" class="form-container shadow-lg" action="/predict" method="post" novalidate>
+    <h2><i class="bi bi-people-fill me-2"></i> Employee Attrition Predictor</h2>
+
+    <!-- Demographics Section -->
+    <div class="section">
+      <div class="section-header" data-bs-toggle="collapse" data-bs-target="#demographics" aria-expanded="false" aria-controls="demographics">
+        <span>Demographics</span><i class="bi bi-chevron-down"></i>
+      </div>
+      <div class="section-body collapse" id="demographics">
+        <div class="row row-cols-2">
+          <div>
+            <label class="form-label" for="Age"><i class="bi bi-person"></i> Age</label>
+            <input type="number" id="Age" name="Age" class="form-control" min="18" max="65" step="1" required />
+            <div class="invalid-feedback">Please enter a valid age (18-65).</div>
+          </div>
+          <div>
+            <label class="form-label" for="Gender"><i class="bi bi-gender-ambiguous"></i> Gender</label>
+            <select id="Gender" name="Gender" class="form-select" required>
+              <option value="" disabled selected>Choose...</option>
+              <option>Male</option>
+              <option>Female</option>
+              <option>Other</option>
+            </select>
+            <div class="invalid-feedback">Please select your gender.</div>
+          </div>
+          <div>
+            <label class="form-label" for="DistanceFromHome"><i class="bi bi-truck"></i> Distance From Home (miles)</label>
+            <input type="number" id="DistanceFromHome" name="DistanceFromHome" class="form-control" min="0" max="100" step="0.1" required />
+            <div class="invalid-feedback">Please enter a valid distance (0-100 miles).</div>
+          </div>
+          <div>
+            <label class="form-label" for="MonthlyIncome"><i class="bi bi-currency-dollar"></i> Monthly Income</label>
+            <input type="number" id="MonthlyIncome" name="MonthlyIncome" class="form-control" min="1000" max="50000" step="0.01" required />
+            <div class="invalid-feedback">Please enter a valid monthly income (1000-50000).</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Job & Role Section -->
+    <div class="section">
+      <div class="section-header collapsed" data-bs-toggle="collapse" data-bs-target="#jobinfo" aria-expanded="false" aria-controls="jobinfo">
+        <span>Job & Role</span><i class="bi bi-chevron-down"></i>
+      </div>
+      <div class="section-body collapse" id="jobinfo">
+        <div class="row row-cols-2">
+          <div>
+            <label class="form-label" for="JobLevel"><i class="bi bi-briefcase"></i> Job Level</label>
+            <input type="number" id="JobLevel" name="JobLevel" class="form-control" min="1" max="5" step="1" required />
+            <div class="invalid-feedback">Please enter a valid job level (1-5).</div>
+          </div>
+          <div>
+            <label class="form-label" for="JobRole"><i class="bi bi-person-badge"></i> Job Role</label>
+            <select id="JobRole" name="JobRole" class="form-select" required>
+              <option value="" disabled selected>Choose...</option>
+              <option>Sales Executive</option>
+              <option>Research Scientist</option>
+              <option>Laboratory Technician</option>
+              <option>Manufacturing Director</option>
+              <option>Healthcare Representative</option>
+              <option>Manager</option>
+              <option>Sales Representative</option>
+              <option>Research Director</option>
+              <option>Human Resources</option>
+            </select>
+            <div class="invalid-feedback">Please select your job role.</div>
+          </div>
+          <div>
+            <label class="form-label" for="OverTime"><i class="bi bi-clock"></i> OverTime</label>
+            <select id="OverTime" name="OverTime" class="form-select" required>
+              <option value="" disabled selected>Choose...</option>
+              <option>Yes</option>
+              <option>No</option>
+            </select>
+            <div class="invalid-feedback">Please select if employee has overtime.</div>
+          </div>
+          <div>
+            <label class="form-label" for="InternalTransfers"><i class="bi bi-arrow-repeat"></i> Internal Transfers</label>
+            <input type="number" id="InternalTransfers" name="InternalTransfers" class="form-control" min="0" max="10" step="1" required />
+            <div class="invalid-feedback">Please enter a valid number of internal transfers.</div>
+          </div>
+          <div>
+            <label class="form-label" for="TrainingHoursLastYear"><i class="bi bi-journal-text"></i> Training Hours Last Year</label>
+            <input type="number" id="TrainingHoursLastYear" name="TrainingHoursLastYear" class="form-control" min="0" max="100" step="1" required />
+            <div class="invalid-feedback">Please enter valid training hours.</div>
+          </div>
+          <div>
+            <label class="form-label" for="SalaryHikePercent"><i class="bi bi-cash-stack"></i> Salary Hike Percent</label>
+            <input type="number" id="SalaryHikePercent" name="SalaryHikePercent" class="form-control" min="0" max="50" step="0.1" required />
+            <div class="invalid-feedback">Please enter a valid salary hike percent.</div>
+          </div>
+          <div>
+            <label class="form-label" for="StockOptions"><i class="bi bi-box-seam"></i> Stock Options Level</label>
+            <input type="number" id="StockOptions" name="StockOptions" class="form-control" min="0" max="3" step="1" required />
+            <div class="invalid-feedback">Please enter a valid stock options level (0-3).</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Performance & Satisfaction Section -->
+    <div class="section">
+      <div class="section-header collapsed" data-bs-toggle="collapse" data-bs-target="#performance" aria-expanded="false" aria-controls="performance">
+        <span>Performance & Satisfaction</span><i class="bi bi-chevron-down"></i>
+      </div>
+      <div class="section-body collapse" id="performance">
+        <div class="row row-cols-2">
+          <div>
+            <label class="form-label" for="WorkLifeBalanceScore"><i class="bi bi-emoji-smile"></i> Work-Life Balance Score</label>
+            <input type="number" id="WorkLifeBalanceScore" name="WorkLifeBalanceScore" class="form-control" min="1" max="4" step="1" required />
+            <div class="invalid-feedback">Please enter a valid score (1-4).</div>
+          </div>
+          <div>
+            <label class="form-label" for="JobSatisfactionScore"><i class="bi bi-heart-fill"></i> Job Satisfaction Score</label>
+            <input type="number" id="JobSatisfactionScore" name="JobSatisfactionScore" class="form-control" min="1" max="4" step="1" required />
+            <div class="invalid-feedback">Please enter a valid score (1-4).</div>
+          </div>
+          <div>
+            <label class="form-label" for="EnvironmentSatisfactionScore"><i class="bi bi-tree-fill"></i> Environment Satisfaction Score</label>
+            <input type="number" id="EnvironmentSatisfactionScore" name="EnvironmentSatisfactionScore" class="form-control" min="1" max="4" step="1" required />
+            <div class="invalid-feedback">Please enter a valid score (1-4).</div>
+          </div>
+          <div>
+            <label class="form-label" for="ManagerSatisfactionScore"><i class="bi bi-people-fill"></i> Manager Satisfaction Score</label>
+            <input type="number" id="ManagerSatisfactionScore" name="ManagerSatisfactionScore" class="form-control" min="1" max="4" step="1" required />
+            <div class="invalid-feedback">Please enter a valid score (1-4).</div>
+          </div>
+          <div>
+            <label class="form-label" for="NumberOfProjects"><i class="bi bi-list-task"></i> Number Of Projects</label>
+            <input type="number" id="NumberOfProjects" name="NumberOfProjects" class="form-control" min="1" max="20" step="1" required />
+            <div class="invalid-feedback">Please enter a valid number of projects.</div>
+          </div>
+          <div>
+            <label class="form-label" for="PerformanceRating"><i class="bi bi-trophy-fill"></i> Performance Rating</label>
+            <input type="number" id="PerformanceRating" name="PerformanceRating" class="form-control" min="1" max="4" step="1" required />
+            <div class="invalid-feedback">Please enter a valid rating (1-4).</div>
+          </div>
+          <div>
+            <label class="form-label" for="LastEvaluationScore"><i class="bi bi-bar-chart-fill"></i> Last Evaluation Score</label>
+            <input type="number" id="LastEvaluationScore" name="LastEvaluationScore" class="form-control" min="0" max="100" step="0.1" required />
+            <div class="invalid-feedback">Please enter a valid score (0-100).</div>
+          </div>
+          <div>
+            <label class="form-label" for="EmployeeEngagementScore"><i class="bi bi-emoji-heart-eyes-fill"></i> Employee Engagement Score</label>
+            <input type="number" id="EmployeeEngagementScore" name="EmployeeEngagementScore" class="form-control" min="1" max="4" step="0.1" required />
+            <div class="invalid-feedback">Please enter a valid score (1-4).</div>
+          </div>
+          <div>
+            <label class="form-label" for="AbsenteeismRate"><i class="bi bi-calendar-x-fill"></i> Absenteeism Rate (%)</label>
+            <input type="number" id="AbsenteeismRate" name="AbsenteeismRate" class="form-control" min="0" max="100" step="0.1" required />
+            <div class="invalid-feedback">Please enter a valid absenteeism rate (0-100%).</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sticky-bottom pt-3">
+      <button type="submit" class="submit-btn btn">
+        <i class="bi bi-arrow-right-circle-fill me-2"></i>
+        Predict Attrition
+      </button>
+    </div>
+  </form>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    (function () {
+      'use strict';
+      const form = document.getElementById('attritionForm');
+
+      form.addEventListener('submit', function (event) {
+        // Clear previous error state
+        const inputs = form.querySelectorAll('input, select');
+        inputs.forEach(input => input.classList.remove('is-invalid'));
+
+        if (!form.checkValidity()) {
+          event.preventDefault();
+          event.stopPropagation();
+
+          let firstInvalid = null;
+          inputs.forEach(input => {
+            if (!input.checkValidity()) {
+              input.classList.add('is-invalid');
+              if (firstInvalid === null) firstInvalid = input;
+            }
+          });
+          if (firstInvalid) firstInvalid.scrollIntoView({behavior: "smooth", block: "center"});
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

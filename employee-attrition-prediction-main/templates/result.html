@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Attrition Prediction Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet" />
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <style>
+    body { background: #fef6ef; }
+    .main-container { max-width: 1100px; margin: 2rem auto; padding: 2rem; background: #fffdfa; border-radius: 24px; box-shadow: 0 0 22px rgba(165, 96, 65, 0.18); }
+    .header { text-align: center; margin-bottom: 2rem; color: #a56041; }
+    h2 { font-weight: 700; }
+    .result-label { font-size: 3rem; font-weight: 900; color: #e5442f; }
+    .section-title { color: #52270b; font-weight: 600; margin-top: 3rem; margin-bottom: 1rem; }
+    .card { border-radius: 18px; box-shadow: none; }
+    .card-header { background-color: #f2e6dc; font-weight: 600; font-size: 1.1rem; color: #6b3e28; border-bottom: none; }
+    .conclusion-list li, .recommendations li { margin-bottom: 12px; font-size: 1.05rem; font-weight: 500; }
+    .table thead th { background-color: #fbe9d5; color: #6b3e28; font-weight: 600; }
+    .table tbody tr { background-color: #fff9f1; }
+    .buttons-group {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      margin-top: 3rem;
+      margin-bottom: 30px;
+    }
+  </style>
+</head>
+<body>
+  <main class="main-container">
+    <div class="header">
+      <h2><i class="bi bi-bar-chart-fill me-2"></i>Attrition Prediction Dashboard</h2>
+      <div class="result-label" id="predictionLabel">{{ prediction }}</div>
+      <div style="font-size: 1.5rem; margin-top: 5px; color: #6b3e28;">
+        Probability: <strong id="probabilityValue">{{ (probability * 100) | round(2) }}%</strong>
+      </div>
+    </div>
+
+    <div class="section-title">Prediction Summary</div>
+    <p id="narrativeText" style="color:#6b3e28; font-size:1.1rem; font-weight:500;">{{ narrative }}</p>
+
+    <div class="row gy-4">
+      <div class="col-lg-6 col-md-12">
+        <div class="card">
+          <div class="card-header">Attrition Probability</div>
+          <div class="card-body">
+            <div id="probability-chart" style="height: 360px;"></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-12">
+        <div class="card">
+          <div class="card-header">Top Influential Features (SHAP Values)</div>
+          <div class="card-body">
+            <div id="shap-bar-chart" style="height: 360px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">SHAP Feature Importance Summary (Top 10)</div>
+    <div id="shap-summary-chart" style="height: 420px;"></div>
+
+    <div class="section-title">SHAP Explanation for Prediction</div>
+    <div id="shap-waterfall-plot" style="width: 100%; height: 450px;"></div>
+
+    <div class="section-title">Conclusions</div>
+    <ul class="conclusion-list">
+      {% for c in conclusions %}
+      <li>{{ c }}</li>
+      {% endfor %}
+    </ul>
+
+    <div class="section-title">HR Recommendations</div>
+    <ul class="recommendations">
+      {% for r in recommendations %}
+      <li>{{ r }}</li>
+      {% endfor %}
+    </ul>
+
+    <div class="section-title">Input Features Overview</div>
+    <div class="row">
+      {% set items = features.items()|list %}
+      {% set total = items|length %}
+      {% set per_col = (total // 2) + (1 if total % 2 > 0 else 0) %}
+      {% for i in range(2) %}
+      <div class="col-lg-6 col-md-12">
+        <table class="table table-bordered">
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for fname, fval in items[i*per_col:(i+1)*per_col] %}
+            <tr>
+              <td>{{ fname }}</td>
+              <td>{{ fval }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Buttons at page bottom -->
+    <div class="buttons-group">
+      <a href="/" class="btn btn-outline-primary">Back to Home</a>
+      <a href="/whatif" class="btn btn-secondary">Go to What-if Analysis</a>
+      <button id="exportPdfBtn" class="btn btn-outline-success">Export PDF Report</button>
+    </div>
+  </main>
+
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <script>
+    const probChartData = {{ prob_chart_json | safe }};
+    const shapBarChartData = {{ shap_bar_chart_json | safe }};
+    const shapSummaryChartData = {{ shap_summary_chart_json | safe }};
+    const shapWaterfallChartData = {{ shap_waterfall_json | safe }};
+
+    Plotly.newPlot('probability-chart', probChartData.data, probChartData.layout, {responsive: true});
+    Plotly.newPlot('shap-bar-chart', shapBarChartData.data, shapBarChartData.layout, {responsive: true});
+    Plotly.newPlot('shap-summary-chart', shapSummaryChartData.data, shapSummaryChartData.layout, {responsive: true});
+    Plotly.newPlot('shap-waterfall-plot', shapWaterfallChartData.data, shapWaterfallChartData.layout, {responsive: true});
+
+    function gatherReportData() {
+      return {
+        prediction: "{{ prediction }}",
+        probability: {{ probability }},
+        narrative: {{ narrative | tojson | safe }},
+        features: {{ features | tojson | safe }},
+        recommendations: {{ recommendations | tojson | safe }},
+        conclusions: {{ conclusions | tojson | safe }},
+      };
+    }
+
+    document.getElementById('exportPdfBtn').addEventListener('click', () => {
+      const reportData = gatherReportData();
+      fetch('/export_pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(reportData),
+      })
+      .then(res => {
+        if (!res.ok) throw new Error('Network response was not OK');
+        return res.blob();
+      })
+      .then(blob => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'attrition_report.pdf';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+      })
+      .catch(err => alert('Error exporting PDF: ' + err));
+    });
+  </script>
+</body>
+</html>
